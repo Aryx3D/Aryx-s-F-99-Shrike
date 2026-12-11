@@ -47,6 +47,7 @@ namespace Aryx_LightFighter1
 
             if (Time.timeSinceLevelLoad > lastRefresh + refreshDelay)
             {
+                lastRefresh = Time.timeSinceLevelLoad;
                 fuelRemainingText.text = aircraft.GetFuelQuantity().ToString("F0");
                 fuelLevel = aircraft.GetFuelLevel();
 
