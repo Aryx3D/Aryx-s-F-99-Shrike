@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using TMPro;
@@ -21,40 +21,44 @@ namespace Aryx_LightFighter1
 
 
         private Aircraft aircraft;
-        private float lastRefresh;
-        private float refreshDelay = 0.25f;
-        private float fuelLevel = 1;
-        private float maxFuel = 0f;
+        private float nextRefresh;
+        private float maxFuel = -1f;
+
         public override void Initialize(Aircraft aircraft)
         {
             this.aircraft = aircraft;
-            foreach (var tank in aircraft.GetFuelTanks())
-            {
-                maxFuel += tank.FuelCapacity;
-            }
-            maxFuelText.text = maxFuel.ToString();
+            maxFuel = -1f;
+            nextRefresh = 0f;
+            Refresh();
         }
+
         public override void RefreshSettings()
         {
             base.RefreshSettings();
-            fuelRemainingText.fontSize = (int)((float)fontSize * fontSizeMultiplier);
+            fuelRemainingText.fontSize = (int)(fontSize * fontSizeMultiplier);
+            nextRefresh = 0f;
             Refresh();
         }
+
         public override void Refresh()
         {
-            if (aircraft == null)
-                return;
+            if (aircraft == null || Time.timeSinceLevelLoad < nextRefresh) return;
+            nextRefresh = Time.timeSinceLevelLoad + 0.25f;
 
-            if (Time.timeSinceLevelLoad > lastRefresh + refreshDelay)
+            float capacity = 0f;
+            foreach (var tank in aircraft.GetFuelTanks())
+                if (tank != null) capacity += tank.GetCapacity();
+
+            if (capacity != maxFuel)
             {
-                fuelRemainingText.text = aircraft.GetFuelQuantity().ToString("F0");
-                fuelLevel = aircraft.GetFuelLevel();
-
-                for (int i = 0; i < recolourableGraphics.Length; i++)
-                {
-                    recolourableGraphics[i].color = fuelGradient.Evaluate(fuelLevel);
-                }
+                maxFuel = capacity;
+                maxFuelText.SetText("{0:0}", maxFuel);
             }
+
+            fuelRemainingText.SetText("{0:0}", aircraft.GetFuelQuantity());
+            Color color = fuelGradient.Evaluate(aircraft.GetFuelLevel());
+            for (int i = 0; i < recolourableGraphics.Length; i++)
+                if (recolourableGraphics[i] != null) recolourableGraphics[i].color = color;
         }
     }
 }
